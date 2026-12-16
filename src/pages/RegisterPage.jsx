@@ -1,12 +1,26 @@
 import { useState } from "react";
-import { Link } from "react-router";
-import { UserRound, Phone, LockKeyhole, ArrowRight } from "lucide-react";
+import { Link, useNavigate, useLocation } from "react-router";
+import { UserRound, Phone, ArrowRight } from "lucide-react";
 
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 
+import authService from "../services/authService";
+import { getApiError } from "../utils/apiError";
+import useTokenStore from "../store/tokenStore";
+import useAuthStore from "../store/authStore";
+
 function RegisterPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const setAccessToken = useTokenStore((state) => state.setAccessToken);
+  const login = useAuthStore((state) => state.login);
+
+  const redirectTo = location.state?.from?.pathname || "/profile";
+
   const [step, setStep] = useState("register");
+
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -17,6 +31,7 @@ function RegisterPage() {
 
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -29,24 +44,60 @@ function RegisterPage() {
     setError("");
   };
 
-  const handleRequestOtp = (event) => {
-    event.preventDefault();
+  // اعتبارسنجی اطلاعات ثبت‌نام
+  const validateRegisterForm = () => {
+    if (!formData.firstName.trim()) {
+      setError("لطفاً نام خود را وارد کنید.");
+      return false;
+    }
+
+    if (!formData.lastName.trim()) {
+      setError("لطفاً نام خانوادگی خود را وارد کنید.");
+      return false;
+    }
+
+    if (!/^09\d{9}$/.test(formData.phone)) {
+      setError("شماره موبایل باید ۱۱ رقم و با 09 شروع شود.");
+      return false;
+    }
 
     if (formData.password.length < 8) {
       setError("رمز عبور باید حداقل ۸ کاراکتر باشد.");
-      return;
+      return false;
     }
 
     if (formData.password !== formData.confirmPassword) {
       setError("رمز عبور و تکرار آن یکسان نیستند.");
-      return;
+      return false;
     }
 
-    setError("");
-    setStep("otp");
+    return true;
   };
 
-  const handleVerifyOtp = (event) => {
+  // درخواست کد تأیید
+  const handleRequestOtp = async (event) => {
+    event.preventDefault();
+
+    if (!validateRegisterForm()) return;
+
+    setError("");
+    setIsLoading(true);
+
+    try {
+      await authService.requestRegisterOtp({
+        phone: formData.phone,
+      });
+
+      setStep("otp");
+    } catch (error) {
+      setError(getApiError(error).message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // تأیید OTP و تکمیل ثبت‌نام
+  const handleVerifyOtp = async (event) => {
     event.preventDefault();
 
     if (!/^\d{6}$/.test(otp)) {
@@ -54,12 +105,52 @@ function RegisterPage() {
       return;
     }
 
-    setError(
-      "اتصال به سرویس تأیید OTP هنوز انجام نشده است. پس از اتصال بک‌اند، ثبت‌نام تکمیل می‌شود.",
-    );
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const response = await authService.verifyRegisterOtp({
+        phone: formData.phone,
+        otp,
+        password: formData.password,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+      });
+
+      const result = response.data?.data;
+
+      if (!result?.accessToken) {
+        throw new Error("توکن ورود در پاسخ سرور دریافت نشد.");
+      }
+
+      if (!result?.user) {
+        throw new Error("اطلاعات کاربر در پاسخ سرور دریافت نشد.");
+      }
+
+      const user = result.user;
+
+      setAccessToken(result.accessToken);
+
+      login({
+        id: user.id,
+        phone: user.phone || formData.phone,
+        firstName:
+          user.firstName || user.first_name || formData.firstName.trim(),
+        lastName: user.lastName || user.last_name || formData.lastName.trim(),
+        role: user.role,
+      });
+
+      navigate(redirectTo, { replace: true });
+    } catch (error) {
+      setError(getApiError(error).message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleBack = () => {
+    if (isLoading) return;
+
     setStep("register");
     setOtp("");
     setError("");
@@ -139,10 +230,12 @@ function RegisterPage() {
                 required
               />
 
-              {error && <p className="text-sm text-red-600">{error}</p>}
+              {error && (
+                <p className="text-sm leading-6 text-red-600">{error}</p>
+              )}
 
-              <Button type="submit" block>
-                دریافت کد تأیید
+              <Button type="submit" block disabled={isLoading}>
+                {isLoading ? "در حال ارسال..." : "دریافت کد تأیید"}
               </Button>
             </form>
           ) : (
@@ -162,13 +255,21 @@ function RegisterPage() {
                 required
               />
 
-              {error && <p className="text-sm text-red-600">{error}</p>}
+              {error && (
+                <p className="text-sm leading-6 text-red-600">{error}</p>
+              )}
 
-              <Button type="submit" block>
-                تأیید و ثبت‌نام
+              <Button type="submit" block disabled={isLoading}>
+                {isLoading ? "در حال بررسی..." : "تأیید و ثبت‌نام"}
               </Button>
 
-              <Button type="button" variant="ghost" block onClick={handleBack}>
+              <Button
+                type="button"
+                variant="ghost"
+                block
+                onClick={handleBack}
+                disabled={isLoading}
+              >
                 <ArrowRight size={16} className="ml-2 inline" />
                 بازگشت و ویرایش اطلاعات
               </Button>
@@ -180,6 +281,7 @@ function RegisterPage() {
               قبلاً حساب کاربری ساخته‌اید؟
               <Link
                 to="/login"
+                state={{ from: location.state?.from }}
                 className="mr-2 font-semibold text-brand hover:underline"
               >
                 ورود به حساب

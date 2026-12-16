@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 import { Heart, ShoppingBag, Check, ChevronLeft } from "lucide-react";
 
@@ -17,9 +17,9 @@ function formatPrice(price) {
 function ProductDetailsPage() {
   const { productId } = useParams();
 
-  const product = useProductStore((state) =>
-    state.products.find((item) => item.id === Number(productId)),
-  );
+  const products = useProductStore((state) => state.products);
+
+  const product = products.find((item) => String(item.id) === productId);
 
   const addItem = useCartStore((state) => state.addItem);
 
@@ -28,23 +28,17 @@ function ProductDetailsPage() {
 
   const isWishlisted = wishlistItems.some((item) => item.id === product?.id);
 
+  const firstVariant =
+    product?.variants?.find((variant) => variant.stock > 0) ||
+    product?.variants?.[0];
+
   const [selectedColor, setSelectedColor] = useState(
-    product?.variants[0]?.color || "",
+    () => firstVariant?.color || "",
   );
-
   const [selectedSize, setSelectedSize] = useState(
-    product?.variants[0]?.size || "",
+    () => firstVariant?.size || "",
   );
-
   const [quantity, setQuantity] = useState(1);
-
-  useEffect(() => {
-    if (!product) return;
-
-    setSelectedColor(product.variants[0]?.color || "");
-    setSelectedSize(product.variants[0]?.size || "");
-    setQuantity(1);
-  }, [product?.id]);
 
   if (!product) {
     return (
@@ -60,48 +54,48 @@ function ProductDetailsPage() {
     );
   }
 
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+
   const availableColors = [
-    ...new Map(
-      product.variants.map((variant) => [variant.color, variant]),
-    ).values(),
+    ...new Map(variants.map((variant) => [variant.color, variant])).values(),
   ];
 
-  const availableSizes = product.variants.filter(
+  const availableSizes = variants.filter(
     (variant) => variant.color === selectedColor,
   );
 
-  const selectedVariant = product.variants.find(
+  const selectedVariant = variants.find(
     (variant) =>
       variant.color === selectedColor && variant.size === selectedSize,
   );
 
   const stock = selectedVariant?.stock ?? 0;
 
-  const hasDiscount = product.salePrice && product.salePrice < product.price;
+  const hasDiscount =
+    product.salePrice > 0 && product.salePrice < product.price;
 
   const handleColorChange = (color) => {
-    setSelectedColor(color);
-
-    const firstVariant = product.variants.find(
-      (variant) => variant.color === color,
+    const firstVariant = variants.find(
+      (variant) => variant.color === color && variant.stock > 0,
     );
 
-    setSelectedSize(firstVariant?.size || "");
+    const fallbackVariant =
+      firstVariant || variants.find((variant) => variant.color === color);
+
+    setSelectedColor(color);
+    setSelectedSize(fallbackVariant?.size || "");
     setQuantity(1);
   };
 
   const handleAddToCart = () => {
-    if (!selectedVariant || stock <= 0) return;
+    if (!selectedVariant || stock <= 0 || quantity > stock) return;
 
     addItem(product, selectedVariant, quantity);
-
-    console.log("Product added to cart successfully!");
   };
 
   return (
     <div className="py-8 sm:py-12">
       <Container>
-        {/* Breadcrumb */}
         <div className="mb-7 flex items-center gap-2 text-sm text-muted">
           <Link to="/" className="hover:text-brand">
             صفحه اصلی
@@ -119,7 +113,6 @@ function ProductDetailsPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-14">
-          {/* Product Image */}
           <div className="overflow-hidden rounded-2xl bg-cream-dark">
             <div className="relative aspect-[4/5]">
               <img
@@ -136,7 +129,6 @@ function ProductDetailsPage() {
             </div>
           </div>
 
-          {/* Product Information */}
           <div className="flex flex-col">
             <p className="text-sm text-muted">{product.category}</p>
 
@@ -148,7 +140,6 @@ function ProductDetailsPage() {
               {product.description}
             </p>
 
-            {/* Price */}
             <div className="mt-6 flex items-center gap-3">
               <span className="text-2xl font-bold">
                 {formatPrice(hasDiscount ? product.salePrice : product.price)}
@@ -166,7 +157,6 @@ function ProductDetailsPage() {
 
             <div className="my-7 border-t border-border" />
 
-            {/* Color Selection */}
             <div>
               <h3 className="text-sm font-bold">
                 رنگ:
@@ -195,16 +185,13 @@ function ProductDetailsPage() {
                   >
                     <span
                       className="size-7 rounded-full border border-black/10"
-                      style={{
-                        backgroundColor: color.colorCode,
-                      }}
+                      style={{ backgroundColor: color.colorCode }}
                     />
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Size Selection */}
             <div className="mt-7">
               <h3 className="text-sm font-bold">سایز:</h3>
 
@@ -242,7 +229,6 @@ function ProductDetailsPage() {
               </div>
             </div>
 
-            {/* Stock */}
             <div className="mt-6 text-sm">
               {selectedVariant && stock > 0 ? (
                 <p className="flex items-center gap-2 text-green-700">
@@ -256,7 +242,6 @@ function ProductDetailsPage() {
               )}
             </div>
 
-            {/* Quantity */}
             <div className="mt-7">
               <h3 className="mb-3 text-sm font-bold">تعداد:</h3>
 
@@ -285,7 +270,6 @@ function ProductDetailsPage() {
               </div>
             </div>
 
-            {/* Actions */}
             <div className="mt-8 flex gap-3">
               <Button
                 fullWidth
@@ -300,7 +284,11 @@ function ProductDetailsPage() {
               <button
                 type="button"
                 onClick={() => toggleWishlist(product)}
-                aria-label="افزودن به علاقه‌مندی‌ها"
+                aria-label={
+                  isWishlisted
+                    ? "حذف از علاقه‌مندی‌ها"
+                    : "افزودن به علاقه‌مندی‌ها"
+                }
                 className="flex size-12 shrink-0 items-center justify-center rounded-xl border border-border transition hover:bg-cream"
               >
                 <Heart

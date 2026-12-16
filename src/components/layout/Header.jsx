@@ -1,10 +1,12 @@
-import { Search, UserRound, ShoppingBag, Menu, Heart } from "lucide-react";
-import { Link } from "react-router";
-import useCartStore from "../../store/cartStore";
-import useWishlistStore from "../../store/wishlistStore";
 import { useState } from "react";
+import { Search, UserRound, ShoppingBag, Menu, Heart, X } from "lucide-react";
+import { Link } from "react-router";
+
 import Container from "../ui/Container";
 import SearchModal from "../../features/products/components/SearchModal";
+
+import useCartStore from "../../store/cartStore";
+import useWishlistStore from "../../store/wishlistStore";
 
 const navigationItems = [
   { title: "صفحه اصلی", href: "/" },
@@ -17,11 +19,16 @@ const navigationItems = [
 function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
   const totalCartItems = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.quantity, 0),
   );
 
   const wishlistCount = useWishlistStore((state) => state.items.length);
+
+  const closeMobileMenu = () => {
+    setIsMobileMenuOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-white">
@@ -30,15 +37,21 @@ function Header() {
           {/* Mobile Menu Button */}
           <button
             type="button"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            aria-label="باز کردن منو"
+            onClick={() => setIsMobileMenuOpen((previous) => !previous)}
+            aria-label={isMobileMenuOpen ? "بستن منو" : "باز کردن منو"}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-navigation"
             className="rounded-lg p-2 transition hover:bg-cream lg:hidden"
           >
-            <Menu size={23} />
+            {isMobileMenuOpen ? <X size={23} /> : <Menu size={23} />}
           </button>
 
           {/* Logo */}
-          <Link to="/" className="shrink-0 text-2xl font-black tracking-tight">
+          <Link
+            to="/"
+            onClick={closeMobileMenu}
+            className="shrink-0 text-2xl font-black tracking-tight"
+          >
             NOVA<span className="font-light">WEAR</span>
           </Link>
 
@@ -66,6 +79,7 @@ function Header() {
               <Search size={21} />
             </button>
 
+            {/* Wishlist */}
             <Link
               to="/wishlist"
               aria-label="علاقه‌مندی‌ها"
@@ -80,6 +94,7 @@ function Header() {
               )}
             </Link>
 
+            {/* Profile */}
             <Link
               to="/profile"
               aria-label="حساب کاربری"
@@ -88,6 +103,7 @@ function Header() {
               <UserRound size={21} />
             </Link>
 
+            {/* Cart */}
             <Link
               to="/cart"
               aria-label="سبد خرید"
@@ -106,18 +122,44 @@ function Header() {
 
         {/* Mobile Navigation */}
         {isMobileMenuOpen && (
-          <nav className="border-t border-border py-4 lg:hidden">
+          <nav
+            id="mobile-navigation"
+            className="border-t border-border py-4 lg:hidden"
+          >
             <div className="flex flex-col">
               {navigationItems.map((item) => (
-                <a
+                <Link
                   key={item.href}
-                  href={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  to={item.href}
+                  onClick={closeMobileMenu}
                   className="rounded-lg px-3 py-3 text-sm transition hover:bg-cream"
                 >
                   {item.title}
-                </a>
+                </Link>
               ))}
+
+              <div className="my-2 border-t border-border" />
+
+              <Link
+                to="/wishlist"
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition hover:bg-cream"
+              >
+                <Heart size={18} />
+                علاقه‌مندی‌ها
+                {wishlistCount > 0 && (
+                  <span className="text-xs text-muted">({wishlistCount})</span>
+                )}
+              </Link>
+
+              <Link
+                to="/profile"
+                onClick={closeMobileMenu}
+                className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition hover:bg-cream"
+              >
+                <UserRound size={18} />
+                حساب کاربری
+              </Link>
             </div>
           </nav>
         )}

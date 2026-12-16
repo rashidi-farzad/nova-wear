@@ -16,6 +16,18 @@ function formatPrice(price) {
   return new Intl.NumberFormat("fa-IR").format(price || 0);
 }
 
+function formatDate(date) {
+  if (!date) return "نامشخص";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "نامشخص";
+  }
+
+  return parsedDate.toLocaleDateString("fa-IR");
+}
+
 function AdminOrdersPage() {
   const orders = useOrderStore((state) => state.orders);
 
@@ -40,7 +52,10 @@ function AdminOrdersPage() {
 
     const paidRevenue = orders
       .filter((order) => order.paymentStatus === "paid")
-      .reduce((total, order) => total + order.finalPrice, 0);
+      .reduce(
+        (total, order) => total + (order.finalPrice ?? order.totalPrice ?? 0),
+        0,
+      );
 
     return {
       totalOrders: orders.length,
@@ -77,15 +92,19 @@ function AdminOrdersPage() {
     },
   ];
 
+  // جستجو و فیلتر سفارش‌ها
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
       const searchValue = search.trim().toLowerCase();
 
       const matchesSearch =
-        order.id.toLowerCase().includes(searchValue) ||
+        String(order.id || "")
+          .toLowerCase()
+          .includes(searchValue) ||
         String(order.userId || "")
           .toLowerCase()
-          .includes(searchValue);
+          .includes(searchValue) ||
+        String(order.address?.phone || "").includes(searchValue);
 
       const matchesStatus =
         statusFilter === "all" || order.status === statusFilter;
@@ -174,127 +193,147 @@ function AdminOrdersPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredOrders.map((order) => (
-            <div
-              key={order.id}
-              className="rounded-2xl border border-border bg-white p-5"
-            >
-              <div className="flex flex-col justify-between gap-4 sm:flex-row">
-                <div>
-                  <p className="text-xs text-muted">شماره سفارش</p>
-                  <p className="mt-1 font-semibold">{order.id}</p>
+          {filteredOrders.map((order) => {
+            const address = order.address || {};
 
-                  <p className="mt-3 text-sm text-muted">
-                    شناسه مشتری: {order.userId || "نامشخص"}
-                  </p>
+            const totalItems = (order.items || []).reduce(
+              (total, item) => total + (item.quantity || 0),
+              0,
+            );
 
-                  <p className="mt-1 text-sm text-muted">
-                    تاریخ ثبت:{" "}
-                    {new Date(order.createdAt).toLocaleDateString("fa-IR")}
-                  </p>
+            const isCancelled = order.status === "cancelled";
 
-                  <p className="mt-1 text-sm text-muted">
-                    تعداد محصولات:{" "}
-                    {order.items.reduce(
-                      (total, item) => total + item.quantity,
-                      0,
-                    )}{" "}
-                    عدد
-                  </p>
+            return (
+              <div
+                key={order.id}
+                className="rounded-2xl border border-border bg-white p-5"
+              >
+                <div className="flex flex-col justify-between gap-4 sm:flex-row">
+                  <div>
+                    <p className="text-xs text-muted">شماره سفارش</p>
 
-                  <p className="mt-1 text-sm text-muted">
-                    گیرنده: {order.address?.recipientName || "نامشخص"}
-                  </p>
+                    <p className="mt-1 font-semibold" dir="ltr">
+                      {order.id}
+                    </p>
 
-                  <p className="mt-1 text-sm text-muted">
-                    شماره تماس: {order.address?.phone || "نامشخص"}
-                  </p>
+                    <p className="mt-3 text-sm text-muted">
+                      شناسه مشتری: {order.userId || "نامشخص"}
+                    </p>
 
-                  <p className="mt-1 text-sm text-muted">
-                    آدرس:{" "}
-                    {[
-                      order.address?.province,
-                      order.address?.city,
-                      order.address?.address,
-                    ]
-                      .filter(Boolean)
-                      .join("، ") || "نامشخص"}
-                  </p>
+                    <p className="mt-1 text-sm text-muted">
+                      تاریخ ثبت: {formatDate(order.createdAt)}
+                    </p>
 
-                  <p className="mt-1 text-sm text-muted">
-                    کد پستی: {order.address?.postalCode || "نامشخص"}
-                  </p>
-                </div>
+                    <p className="mt-1 text-sm text-muted">
+                      تعداد محصولات: {formatPrice(totalItems)} عدد
+                    </p>
 
-                <div className="flex flex-col gap-3 sm:items-end">
-                  <p className="font-bold">
-                    {formatPrice(order.finalPrice)} تومان
-                  </p>
+                    <p className="mt-1 text-sm text-muted">
+                      گیرنده: {address.recipient || "نامشخص"}
+                    </p>
 
-                  <div className="flex flex-wrap gap-2">
-                    <Badge
-                      variant={
-                        orderStatusConfig[order.status]?.variant || "default"
-                      }
-                    >
-                      {orderStatusConfig[order.status]?.label || order.status}
-                    </Badge>
+                    <p className="mt-1 text-sm text-muted">
+                      شماره تماس: {address.phone || "نامشخص"}
+                    </p>
 
-                    <Badge
-                      variant={
-                        paymentStatusConfig[order.paymentStatus]?.variant ||
-                        "default"
-                      }
-                    >
-                      {paymentStatusConfig[order.paymentStatus]?.label ||
-                        order.paymentStatus}
-                    </Badge>
+                    <p className="mt-1 text-sm text-muted">
+                      آدرس:{" "}
+                      {[address.province, address.city, address.fullAddress]
+                        .filter(Boolean)
+                        .join("، ") || "نامشخص"}
+                    </p>
+
+                    <p className="mt-1 text-sm text-muted">
+                      کد پستی: {address.postalCode || "نامشخص"}
+                    </p>
                   </div>
 
-                  <Link
-                    to={`/orders/${order.id}`}
-                    className="text-sm font-semibold text-primary hover:opacity-70"
-                  >
-                    مشاهده جزئیات سفارش
-                  </Link>
+                  <div className="flex flex-col gap-3 sm:items-end">
+                    <p className="font-bold">
+                      {formatPrice(
+                        order.finalPrice ??
+                          order.totalPrice + (order.shippingCost || 0),
+                      )}{" "}
+                      تومان
+                    </p>
+
+                    <div className="flex flex-wrap gap-2">
+                      <Badge
+                        variant={
+                          orderStatusConfig[order.status]?.variant || "default"
+                        }
+                      >
+                        {orderStatusConfig[order.status]?.label ||
+                          order.status ||
+                          "نامشخص"}
+                      </Badge>
+
+                      <Badge
+                        variant={
+                          paymentStatusConfig[order.paymentStatus]?.variant ||
+                          "default"
+                        }
+                      >
+                        {paymentStatusConfig[order.paymentStatus]?.label ||
+                          order.paymentStatus ||
+                          "نامشخص"}
+                      </Badge>
+                    </div>
+
+                    <Link
+                      to={`/orders/${order.id}`}
+                      className="text-sm font-semibold text-primary hover:opacity-70"
+                    >
+                      مشاهده جزئیات سفارش
+                    </Link>
+                  </div>
                 </div>
-              </div>
 
-              <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
-                <Select
-                  label="تغییر وضعیت سفارش"
-                  name={`orderStatus-${order.id}`}
-                  value={order.status}
-                  onChange={(event) =>
-                    updateOrderStatus(order.id, event.target.value)
-                  }
-                  options={[
-                    { value: "pending", label: "در انتظار تأیید" },
-                    { value: "processing", label: "در حال پردازش" },
-                    { value: "shipped", label: "ارسال‌شده" },
-                    { value: "delivered", label: "تحویل‌شده" },
-                    ...(order.status === "pending"
-                      ? [{ value: "cancelled", label: "لغوشده" }]
-                      : []),
-                  ]}
-                />
+                <div className="mt-5 grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
+                  <Select
+                    label="تغییر وضعیت سفارش"
+                    name={`orderStatus-${order.id}`}
+                    value={order.status}
+                    disabled={isCancelled}
+                    onChange={(event) =>
+                      updateOrderStatus(order.id, event.target.value)
+                    }
+                    options={[
+                      { value: "pending", label: "در انتظار تأیید" },
+                      { value: "processing", label: "در حال پردازش" },
+                      { value: "shipped", label: "ارسال‌شده" },
+                      { value: "delivered", label: "تحویل‌شده" },
+                      ...(isCancelled
+                        ? [{ value: "cancelled", label: "لغوشده" }]
+                        : order.status === "pending"
+                          ? [{ value: "cancelled", label: "لغوشده" }]
+                          : []),
+                    ]}
+                  />
 
-                <Select
-                  label="تغییر وضعیت پرداخت"
-                  name={`paymentStatus-${order.id}`}
-                  value={order.paymentStatus}
-                  onChange={(event) =>
-                    updatePaymentStatus(order.id, event.target.value)
-                  }
-                  options={[
-                    { value: "unpaid", label: "پرداخت‌نشده" },
-                    { value: "paid", label: "پرداخت‌شده" },
-                    { value: "failed", label: "ناموفق" },
-                  ]}
-                />
+                  <Select
+                    label="تغییر وضعیت پرداخت"
+                    name={`paymentStatus-${order.id}`}
+                    value={order.paymentStatus}
+                    onChange={(event) =>
+                      updatePaymentStatus(order.id, event.target.value)
+                    }
+                    options={[
+                      { value: "unpaid", label: "پرداخت‌نشده" },
+                      { value: "paid", label: "پرداخت‌شده" },
+                      { value: "failed", label: "ناموفق" },
+                    ]}
+                  />
+                </div>
+
+                {isCancelled && (
+                  <p className="mt-3 text-xs text-red-600">
+                    سفارش لغو شده و امکان تغییر وضعیت آن وجود ندارد.
+                  </p>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

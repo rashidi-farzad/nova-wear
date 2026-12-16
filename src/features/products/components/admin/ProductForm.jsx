@@ -65,6 +65,13 @@ const defaultValues = {
 };
 
 function ProductForm({ initialData, onSubmit, submitText = "ثبت محصول" }) {
+  const formInitialValues = initialData
+    ? {
+        ...initialData,
+        salePrice: initialData.salePrice ?? "",
+      }
+    : defaultValues;
+
   const {
     register,
     control,
@@ -72,7 +79,7 @@ function ProductForm({ initialData, onSubmit, submitText = "ثبت محصول" }
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(productSchema),
-    defaultValues: initialData || defaultValues,
+    defaultValues: formInitialValues,
   });
 
   const {
@@ -82,6 +89,7 @@ function ProductForm({ initialData, onSubmit, submitText = "ثبت محصول" }
   } = useFieldArray({
     control,
     name: "variants",
+    keyName: "fieldId",
   });
 
   const categoryOptions = [
@@ -247,7 +255,7 @@ function ProductForm({ initialData, onSubmit, submitText = "ثبت محصول" }
         <div className="space-y-5">
           {variants.map((variant, index) => (
             <div
-              key={variant.id}
+              key={variant.fieldId}
               className="rounded-xl border border-gray-200 p-4"
             >
               <div className="mb-4 flex items-center justify-between">
@@ -285,6 +293,11 @@ function ProductForm({ initialData, onSubmit, submitText = "ثبت محصول" }
                     {...register(`variants.${index}.colorCode`)}
                     className="h-11 cursor-pointer"
                   />
+                  {errors.variants?.[index]?.colorCode && (
+                    <p className="mt-1 text-xs text-red-500">
+                      {errors.variants[index].colorCode.message}
+                    </p>
+                  )}
                 </div>
 
                 <div>

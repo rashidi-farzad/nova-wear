@@ -1,41 +1,63 @@
 import { Link } from "react-router";
 import { Package, ShoppingBag } from "lucide-react";
-import Badge from "../../../components/ui/Badge";
 
-import { orderStatusConfig, paymentStatusConfig } from "../utils/orderStatus";
-import useOrderStore from "../../../store/orderStore";
-import useAuthStore from "../../../store/authStore";
+import Badge from "../../../components/ui/Badge";
 import Button from "../../../components/ui/Button";
 
+import { orderStatusConfig, paymentStatusConfig } from "../utils/orderStatus";
+
+import useOrderStore from "../../../store/orderStore";
+import useAuthStore from "../../../store/authStore";
+
 function formatPrice(price) {
-  return new Intl.NumberFormat("fa-IR").format(price);
+  return new Intl.NumberFormat("fa-IR").format(Number(price) || 0);
 }
 
 function formatDate(date) {
-  return new Date(date).toLocaleDateString("fa-IR");
+  if (!date) return "نامشخص";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "نامشخص";
+  }
+
+  return parsedDate.toLocaleDateString("fa-IR");
 }
-
-const orderStatusLabels = {
-  pending: "در انتظار تأیید",
-  processing: "در حال پردازش",
-  shipped: "ارسال‌شده",
-  delivered: "تحویل‌شده",
-  cancelled: "لغوشده",
-};
-
-const paymentStatusLabels = {
-  unpaid: "پرداخت‌نشده",
-  paid: "پرداخت‌شده",
-  failed: "ناموفق",
-};
 
 function OrderHistory() {
   const orders = useOrderStore((state) => state.orders);
   const user = useAuthStore((state) => state.user);
 
-  const userOrders = orders.filter(
-    (order) => order.userId === (user?.id || user?.phone),
-  );
+  const userId = user?.id || user?.phone;
+
+  const userOrders = (Array.isArray(orders) ? orders : [])
+    .filter(
+      (order) =>
+        userId && order.userId && String(order.userId) === String(userId),
+    )
+    .sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime() || 0;
+      const dateB = new Date(b.createdAt).getTime() || 0;
+
+      return dateB - dateA;
+    });
+
+  const getFinalPrice = (order) => {
+    return (
+      order.finalPrice ??
+      Number(order.totalPrice || 0) + Number(order.shippingCost || 0)
+    );
+  };
+
+  const getItemsCount = (items) => {
+    if (!Array.isArray(items)) return 0;
+
+    return items.reduce(
+      (total, item) => total + (Number(item.quantity) || 0),
+      0,
+    );
+  };
 
   if (userOrders.length === 0) {
     return (
@@ -86,27 +108,27 @@ function OrderHistory() {
               <div>
                 <p className="text-xs text-muted">مبلغ نهایی</p>
                 <p className="mt-1 font-semibold">
-                  {formatPrice(order.finalPrice)} تومان
+                  {formatPrice(getFinalPrice(order))} تومان
                 </p>
               </div>
 
               <div>
                 <p className="text-xs text-muted">وضعیت سفارش</p>
-
                 <div className="mt-2">
                   <Badge
                     variant={
                       orderStatusConfig[order.status]?.variant || "default"
                     }
                   >
-                    {orderStatusConfig[order.status]?.label || order.status}
+                    {orderStatusConfig[order.status]?.label ||
+                      order.status ||
+                      "نامشخص"}
                   </Badge>
                 </div>
               </div>
 
               <div>
                 <p className="text-xs text-muted">وضعیت پرداخت</p>
-
                 <div className="mt-2">
                   <Badge
                     variant={
@@ -115,7 +137,8 @@ function OrderHistory() {
                     }
                   >
                     {paymentStatusConfig[order.paymentStatus]?.label ||
-                      order.paymentStatus}
+                      order.paymentStatus ||
+                      "نامشخص"}
                   </Badge>
                 </div>
               </div>
@@ -123,8 +146,7 @@ function OrderHistory() {
 
             <div className="mt-4 border-t border-border pt-4">
               <p className="text-sm text-muted">
-                تعداد محصولات:{" "}
-                {order.items.reduce((total, item) => total + item.quantity, 0)}
+                تعداد محصولات: {getItemsCount(order.items)}
               </p>
             </div>
 

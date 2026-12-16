@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { MapPin, ShoppingBag, Truck, CreditCard } from "lucide-react";
 
@@ -18,47 +18,97 @@ function CheckoutPage() {
   const user = useAuthStore((state) => state.user);
   const createOrder = useOrderStore((state) => state.createOrder);
 
-  const addresses = user?.addresses || [];
+  const addresses = Array.isArray(user?.addresses) ? user.addresses : [];
 
-  const [selectedAddressId, setSelectedAddressId] = useState(
-    addresses.find((address) => address.isDefault)?.id || "",
+  const safeItems = useMemo(() => (Array.isArray(items) ? items : []), [items]);
+
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // پیدا کردن آدرس انتخاب‌شده یا انتخاب آدرس پیش‌فرض
+  const selectedAddress = addresses.find(
+    (address) => String(address.id) === String(selectedAddressId),
   );
 
-  const totalPrice = items.reduce(
-    (total, item) => total + item.price * item.quantity,
-    0,
+  const defaultAddress =
+    addresses.find((address) => address.isDefault) || addresses[0];
+
+  const activeAddress = selectedAddress || defaultAddress;
+
+  // محاسبه اعتبار اقلام سبد خرید
+  const isCartValid = safeItems.every((item) => {
+    const price = Number(item.price);
+    const quantity = Number(item.quantity);
+    const stock = Number(item.stock);
+
+    return (
+      item.variantId !== undefined &&
+      item.variantId !== null &&
+      Number.isFinite(price) &&
+      price >= 0 &&
+      Number.isInteger(quantity) &&
+      quantity > 0 &&
+      Number.isFinite(stock) &&
+      stock >= quantity
+    );
+  });
+
+  // محاسبه مبلغ سفارش
+  const totalPrice = useMemo(
+    () =>
+      safeItems.reduce(
+        (total, item) => total + Number(item.price) * Number(item.quantity),
+        0,
+      ),
+    [safeItems],
+  );
+
+  const totalQuantity = useMemo(
+    () =>
+      safeItems.reduce((total, item) => total + Number(item.quantity || 0), 0),
+    [safeItems],
   );
 
   const shippingCost = 0;
   const finalPrice = totalPrice + shippingCost;
 
-  const selectedAddress = addresses.find(
-    (address) => address.id === selectedAddressId,
-  );
-
+  // ثبت سفارش
   const handleSubmitOrder = () => {
-    if (!selectedAddress || items.length === 0) {
+    if (isSubmitting) return;
+
+    if (!activeAddress || safeItems.length === 0 || !isCartValid) {
       return;
     }
 
-    const orderData = {
-      userId: user?.id || user?.phone,
-      items: [...items],
-      address: { ...selectedAddress },
-      totalPrice,
-      shippingCost,
-      finalPrice,
-      paymentMethod: "online",
-    };
+    try {
+      setIsSubmitting(true);
 
-    const newOrder = createOrder(orderData);
+      const orderData = {
+        userId: user?.id || user?.phone,
+        items: [...safeItems],
+        address: { ...activeAddress },
+        totalPrice,
+        shippingCost,
+        finalPrice,
+        paymentMethod: "online",
+      };
 
-    clearCart();
+      const newOrder = createOrder(orderData);
 
-    navigate(`/order-success/${newOrder.id}`);
+      if (!newOrder?.id) {
+        throw new Error("ثبت سفارش با مشکل مواجه شد.");
+      }
+
+      clearCart();
+
+      navigate(`/order-success/${newOrder.id}`);
+    } catch (error) {
+      console.error("Order creation failed:", error);
+      setIsSubmitting(false);
+    }
   };
 
-  if (items.length === 0) {
+  if (safeItems.length === 0) {
     return (
       <Container className="py-20 text-center">
         <ShoppingBag size={48} className="mx-auto mb-4 text-muted" />
@@ -69,8 +119,11 @@ function CheckoutPage() {
           برای ثبت سفارش ابتدا محصولی به سبد خرید اضافه کنید.
         </p>
 
-        <Link to="/products" className="mt-6 inline-block">
-          <Button>مشاهده محصولات</Button>
+        <Link
+          to="/products"
+          className="mt-6 inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 text-sm font-medium text-white transition hover:bg-brand-light"
+        >
+          مشاهده محصولات
         </Link>
       </Container>
     );
@@ -93,7 +146,6 @@ function CheckoutPage() {
             <section className="rounded-2xl border border-border p-6">
               <div className="mb-6 flex items-center gap-3">
                 <MapPin size={22} />
-
                 <h2 className="text-lg font-bold">آدرس تحویل سفارش</h2>
               </div>
 
@@ -114,7 +166,7 @@ function CheckoutPage() {
                     <label
                       key={address.id}
                       className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition ${
-                        selectedAddressId === address.id
+                        String(activeAddress?.id) === String(address.id)
                           ? "border-primary bg-cream"
                           : "border-border"
                       }`}
@@ -123,8 +175,12 @@ function CheckoutPage() {
                         type="radio"
                         name="address"
                         value={address.id}
-                        checked={selectedAddressId === address.id}
-                        onChange={() => setSelectedAddressId(address.id)}
+                        checked={
+                          String(activeAddress?.id) === String(address.id)
+                        }
+                        onChange={() =>
+                          setSelectedAddressId(String(address.id))
+                        }
                         className="mt-1 accent-primary"
                       />
 
@@ -172,14 +228,12 @@ function CheckoutPage() {
             <section className="rounded-2xl border border-border p-6">
               <div className="mb-4 flex items-center gap-3">
                 <Truck size={22} />
-
                 <h2 className="text-lg font-bold">روش ارسال</h2>
               </div>
 
               <div className="flex items-center justify-between rounded-xl border border-primary bg-cream p-4">
                 <div>
                   <p className="font-medium">ارسال عادی</p>
-
                   <p className="mt-1 text-sm text-muted">
                     تحویل سفارش در بازه زمانی معمول
                   </p>
@@ -193,7 +247,6 @@ function CheckoutPage() {
             <section className="rounded-2xl border border-border p-6">
               <div className="mb-4 flex items-center gap-3">
                 <CreditCard size={22} />
-
                 <h2 className="text-lg font-bold">روش پرداخت</h2>
               </div>
 
@@ -207,7 +260,6 @@ function CheckoutPage() {
 
                 <div>
                   <p className="font-medium">پرداخت آنلاین</p>
-
                   <p className="mt-1 text-sm text-muted">
                     پرداخت از طریق درگاه بانکی
                   </p>
@@ -223,21 +275,16 @@ function CheckoutPage() {
             <div className="space-y-4">
               <div className="flex justify-between text-sm">
                 <span className="text-muted">تعداد محصولات</span>
-
-                <span>
-                  {items.reduce((total, item) => total + item.quantity, 0)} عدد
-                </span>
+                <span>{totalQuantity} عدد</span>
               </div>
 
               <div className="flex justify-between text-sm">
                 <span className="text-muted">جمع مبلغ محصولات</span>
-
                 <span>{totalPrice.toLocaleString("fa-IR")} تومان</span>
               </div>
 
               <div className="flex justify-between text-sm">
                 <span className="text-muted">هزینه ارسال</span>
-
                 <span>رایگان</span>
               </div>
 
@@ -252,13 +299,20 @@ function CheckoutPage() {
               </div>
             </div>
 
+            {!isCartValid && (
+              <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                اطلاعات موجودی یا قیمت یکی از محصولات معتبر نیست. لطفاً سبد خرید
+                خود را بررسی کنید.
+              </p>
+            )}
+
             <Button
-              block
+              fullWidth
               className="mt-6"
-              disabled={!selectedAddress}
+              disabled={!activeAddress || !isCartValid || isSubmitting}
               onClick={handleSubmitOrder}
             >
-              ثبت سفارش
+              {isSubmitting ? "در حال ثبت سفارش..." : "ثبت سفارش"}
             </Button>
 
             <p className="mt-3 text-center text-xs text-muted">

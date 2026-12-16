@@ -6,69 +6,128 @@ import ProductCard from "../features/products/components/ProductCard";
 import ProductFilters from "../features/products/components/ProductFilters";
 import useProductStore from "../store/productStore";
 
+function normalizeText(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک");
+}
+
 function ProductsPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const products = useProductStore((state) => state.products);
 
-  const initialCategory = searchParams.get("category") || "all";
+  const category = searchParams.get("category") || "all";
 
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState("newest");
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
 
+  const handleCategoryChange = (newCategory) => {
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (newCategory === "all") {
+      nextParams.delete("category");
+    } else {
+      nextParams.set("category", newCategory);
+    }
+
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const filteredProducts = useMemo(() => {
-    let result = [...products];
+    let result = Array.isArray(products) ? [...products] : [];
 
     // Search
     if (search.trim()) {
-      result = result.filter((product) =>
-        product.name.toLowerCase().includes(search.trim().toLowerCase()),
-      );
+      const normalizedSearch = normalizeText(search);
+
+      result = result.filter((product) => {
+        const searchableFields = [
+          product.name,
+          product.category,
+          product.description,
+        ];
+
+        return searchableFields.some((field) =>
+          normalizeText(field).includes(normalizedSearch),
+        );
+      });
     }
 
     // Category
     if (category !== "all") {
       const categoryName = category === "women" ? "زنانه" : "مردانه";
 
-      result = result.filter((product) =>
-        product.category.includes(categoryName),
-      );
+      result = result.filter((product) => {
+        return (
+          product.gender === category ||
+          normalizeText(product.category).includes(categoryName)
+        );
+      });
     }
 
     // Discount
     if (onlyDiscounted) {
-      result = result.filter(
-        (product) => product.salePrice && product.salePrice < product.price,
-      );
+      result = result.filter((product) => {
+        const price = Number(product.price);
+        const salePrice = Number(product.salePrice);
+
+        return (
+          product.salePrice !== null &&
+          product.salePrice !== undefined &&
+          Number.isFinite(price) &&
+          Number.isFinite(salePrice) &&
+          salePrice > 0 &&
+          salePrice < price
+        );
+      });
     }
 
     // Sorting
     if (sort === "newest") {
-      result.sort((a, b) => b.id - a.id);
+      result.sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+
+        if (Number.isFinite(dateA) && Number.isFinite(dateB)) {
+          return dateB - dateA;
+        }
+
+        return Number(b.id) - Number(a.id);
+      });
     }
 
     if (sort === "price-asc") {
       result.sort(
-        (a, b) => (a.salePrice || a.price) - (b.salePrice || b.price),
+        (a, b) =>
+          Number(a.salePrice || a.price) - Number(b.salePrice || b.price),
       );
     }
 
     if (sort === "price-desc") {
       result.sort(
-        (a, b) => (b.salePrice || b.price) - (a.salePrice || a.price),
+        (a, b) =>
+          Number(b.salePrice || b.price) - Number(a.salePrice || a.price),
       );
     }
 
     return result;
   }, [products, search, category, sort, onlyDiscounted]);
 
+  const handleClearFilters = () => {
+    setSearch("");
+    setSort("newest");
+    setOnlyDiscounted(false);
+    setSearchParams({}, { replace: true });
+  };
+
   return (
     <div className="py-10 sm:py-14">
       <Container>
-        {/* Page Heading */}
         <div className="mb-8">
           <h1 className="text-3xl font-black">محصولات فروشگاه</h1>
 
@@ -77,19 +136,17 @@ function ProductsPage() {
           </p>
         </div>
 
-        {/* Filters */}
         <ProductFilters
           search={search}
           onSearchChange={setSearch}
           category={category}
-          onCategoryChange={setCategory}
+          onCategoryChange={handleCategoryChange}
           sort={sort}
           onSortChange={setSort}
           onlyDiscounted={onlyDiscounted}
           onDiscountChange={setOnlyDiscounted}
         />
 
-        {/* Results */}
         <div className="mt-8">
           <p className="mb-5 text-sm text-muted">
             {filteredProducts.length} محصول پیدا شد
@@ -115,12 +172,7 @@ function ProductsPage() {
 
               <button
                 type="button"
-                onClick={() => {
-                  setSearch("");
-                  setCategory("all");
-                  setSort("newest");
-                  setOnlyDiscounted(false);
-                }}
+                onClick={handleClearFilters}
                 className="mt-5 text-sm font-bold underline"
               >
                 پاک کردن فیلترها

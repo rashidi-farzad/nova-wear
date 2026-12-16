@@ -1,7 +1,19 @@
-import { Search, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
+
+const categories = [
+  { label: "همه محصولات", value: "all" },
+  { label: "پوشاک زنانه", value: "women" },
+  { label: "پوشاک مردانه", value: "men" },
+];
+
+const sortOptions = [
+  { label: "جدیدترین", value: "newest" },
+  { label: "ارزان‌ترین", value: "price-asc" },
+  { label: "گران‌ترین", value: "price-desc" },
+];
 
 function ProductFilters({
   search,
@@ -12,7 +24,24 @@ function ProductFilters({
   onSortChange,
   onlyDiscounted,
   onDiscountChange,
+  showCategory = true,
 }) {
+  const handleCategoryChange = (event) => {
+    const value = event.target.value;
+
+    if (categories.some((item) => item.value === value)) {
+      onCategoryChange(value);
+    }
+  };
+
+  const handleSortChange = (event) => {
+    const value = event.target.value;
+
+    if (sortOptions.some((item) => item.value === value)) {
+      onSortChange(value);
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-border bg-white p-4 sm:p-5">
       <div className="mb-5 flex items-center gap-2">
@@ -29,36 +58,32 @@ function ProductFilters({
           className="pr-10"
         />
 
-        <Select
-          label="دسته‌بندی"
-          value={category}
-          onChange={(event) => onCategoryChange(event.target.value)}
-          options={[
-            { label: "همه محصولات", value: "all" },
-            { label: "پوشاک زنانه", value: "women" },
-            { label: "پوشاک مردانه", value: "men" },
-          ]}
-        />
+        {showCategory && (
+          <Select
+            label="دسته‌بندی"
+            value={category}
+            onChange={handleCategoryChange}
+            options={categories}
+          />
+        )}
 
         <Select
           label="مرتب‌سازی"
           value={sort}
-          onChange={(event) => onSortChange(event.target.value)}
-          options={[
-            { label: "جدیدترین", value: "newest" },
-            { label: "ارزان‌ترین", value: "price-asc" },
-            { label: "گران‌ترین", value: "price-desc" },
-          ]}
+          onChange={handleSortChange}
+          options={sortOptions}
         />
 
         <label className="flex cursor-pointer items-center gap-3 self-end rounded-xl border border-border px-4 py-3 text-sm">
           <input
+            id="only-discounted"
             type="checkbox"
             checked={onlyDiscounted}
             onChange={(event) => onDiscountChange(event.target.checked)}
             className="size-4 accent-black"
           />
-          فقط محصولات تخفیف‌دار
+
+          <span>فقط محصولات تخفیف‌دار</span>
         </label>
       </div>
     </div>

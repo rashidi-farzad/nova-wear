@@ -1,11 +1,19 @@
 import { useNavigate, useSearchParams } from "react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 
 import ProductCard from "../features/products/components/ProductCard";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import useProductStore from "../store/productStore";
+
+function normalizeText(value) {
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/ي/g, "ی")
+    .replace(/ك/g, "ک");
+}
 
 function SearchPage() {
   const [searchParams] = useSearchParams();
@@ -17,32 +25,38 @@ function SearchPage() {
 
   const [searchQuery, setSearchQuery] = useState(query);
 
-  // Sync input with URL query
-  useEffect(() => {
-    setSearchQuery(query);
-  }, [query]);
-
-  // Search products
+  // جست‌وجوی محصولات
   const searchResults = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = normalizeText(query);
 
     if (!normalizedQuery) return [];
 
-    return products.filter((product) => {
-      return (
-        product.name.toLowerCase().includes(normalizedQuery) ||
-        product.category.toLowerCase().includes(normalizedQuery) ||
-        product.description?.toLowerCase().includes(normalizedQuery)
+    return (Array.isArray(products) ? products : []).filter((product) => {
+      const searchableFields = [
+        product.name,
+        product.category,
+        product.description,
+        product.gender,
+      ];
+
+      return searchableFields.some((field) =>
+        normalizeText(field).includes(normalizedQuery),
       );
     });
   }, [products, query]);
 
+  // ثبت عبارت جست‌وجو
   const handleSearch = (event) => {
     event.preventDefault();
 
-    if (!searchQuery.trim()) return;
+    const trimmedQuery = searchQuery.trim();
 
-    navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+    if (!trimmedQuery) {
+      navigate("/search");
+      return;
+    }
+
+    navigate(`/search?q=${encodeURIComponent(trimmedQuery)}`);
   };
 
   return (
@@ -51,7 +65,9 @@ function SearchPage() {
         <h1 className="mb-2 text-2xl font-bold sm:text-3xl">نتایج جستجو</h1>
 
         <p className="mb-7 text-sm text-muted">
-          نتایج مربوط به عبارت «{query}»
+          {query
+            ? `نتایج مربوط به عبارت «${query}»`
+            : "عبارت موردنظر خود را جستجو کنید."}
         </p>
 
         <form
@@ -59,6 +75,7 @@ function SearchPage() {
           className="mb-8 flex max-w-2xl items-center gap-2"
         >
           <Input
+            key={query}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="نام محصول موردنظر را وارد کنید..."
@@ -71,7 +88,17 @@ function SearchPage() {
           </Button>
         </form>
 
-        {searchResults.length > 0 ? (
+        {!query.trim() ? (
+          <div className="rounded-2xl bg-cream px-5 py-12 text-center">
+            <Search size={36} className="mx-auto mb-3 text-muted" />
+
+            <h2 className="mb-2 text-lg font-bold">دنبال چه محصولی هستید؟</h2>
+
+            <p className="text-sm text-muted">
+              نام محصول یا دسته‌بندی موردنظر را جستجو کنید.
+            </p>
+          </div>
+        ) : searchResults.length > 0 ? (
           <>
             <p className="mb-5 text-sm text-muted">
               {searchResults.length} محصول پیدا شد.

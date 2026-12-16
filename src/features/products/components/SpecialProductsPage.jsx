@@ -7,14 +7,35 @@ function SpecialProductsPage({ type, title, description }) {
   const products = useProductStore((state) => state.products);
 
   const specialProducts = useMemo(() => {
+    const allProducts = Array.isArray(products) ? products : [];
+
     if (type === "sale") {
-      return products.filter(
-        (product) => product.salePrice && product.salePrice < product.price,
-      );
+      return allProducts.filter((product) => {
+        const price = Number(product.price);
+        const salePrice = Number(product.salePrice);
+
+        return (
+          product.salePrice !== null &&
+          product.salePrice !== undefined &&
+          Number.isFinite(price) &&
+          Number.isFinite(salePrice) &&
+          salePrice > 0 &&
+          salePrice < price
+        );
+      });
     }
 
     if (type === "new") {
-      return [...products].sort((a, b) => b.id - a.id);
+      return [...allProducts].sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+
+        if (Number.isFinite(dateA) && Number.isFinite(dateB)) {
+          return dateB - dateA;
+        }
+
+        return (Number(b.id) || 0) - (Number(a.id) || 0);
+      });
     }
 
     return [];
@@ -39,6 +60,7 @@ function SpecialProductsPage({ type, title, description }) {
             <h2 className="mb-2 text-lg font-bold">
               محصولی برای نمایش وجود ندارد
             </h2>
+
             <p className="text-sm text-muted">
               در حال حاضر محصولی در این بخش موجود نیست.
             </p>

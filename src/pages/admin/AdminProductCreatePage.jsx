@@ -11,14 +11,11 @@ function AdminProductCreatePage() {
   const addProduct = useProductStore((state) => state.addProduct);
 
   const handleCreateProduct = (data) => {
-    const productId = Date.now();
-
     const newProduct = {
       ...data,
-      id: productId,
       variants: data.variants.map((variant, index) => ({
         ...variant,
-        id: `${productId}-${index + 1}`,
+        id: `${Date.now()}-${index + 1}`,
       })),
     };
 

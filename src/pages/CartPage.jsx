@@ -7,7 +7,7 @@ import Button from "../components/ui/Button";
 import useCartStore from "../store/cartStore";
 
 function formatPrice(price) {
-  return new Intl.NumberFormat("fa-IR").format(price);
+  return new Intl.NumberFormat("fa-IR").format(price || 0);
 }
 
 function CartPage() {
@@ -15,14 +15,28 @@ function CartPage() {
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const removeItem = useCartStore((state) => state.removeItem);
 
-  const totalPrice = items.reduce(
-    (total, item) => total + item.price * item.quantity,
+  const safeItems = Array.isArray(items) ? items : [];
+
+  const totalPrice = safeItems.reduce((total, item) => {
+    const price = Number(item.price) || 0;
+    const quantity = Number(item.quantity) || 0;
+
+    return total + price * quantity;
+  }, 0);
+
+  const totalQuantity = safeItems.reduce(
+    (total, item) => total + (Number(item.quantity) || 0),
     0,
   );
 
-  const totalQuantity = items.reduce((total, item) => total + item.quantity, 0);
+  const isCartValid = safeItems.every(
+    (item) =>
+      item.variantId &&
+      Number(item.quantity) > 0 &&
+      Number(item.stock) >= Number(item.quantity),
+  );
 
-  if (items.length === 0) {
+  if (safeItems.length === 0) {
     return (
       <div className="py-16">
         <Container>
@@ -58,92 +72,119 @@ function CartPage() {
         <div className="grid items-start gap-8 lg:grid-cols-[1fr_350px]">
           {/* Cart Items */}
           <div className="space-y-4">
-            {items.map((item) => (
-              <div
-                key={item.variantId}
-                className="flex gap-4 rounded-2xl border border-border bg-white p-4"
-              >
-                <Link
-                  to={`/products/${item.productId}`}
-                  className="size-28 shrink-0 overflow-hidden rounded-xl bg-cream-dark sm:size-36"
+            {safeItems.map((item) => {
+              const hasDiscount =
+                Number(item.originalPrice) > Number(item.price);
+
+              const isStockInvalid =
+                Number(item.quantity) > Number(item.stock) ||
+                Number(item.stock) <= 0;
+
+              return (
+                <div
+                  key={item.variantId}
+                  className="flex gap-4 rounded-2xl border border-border bg-white p-4"
                 >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="h-full w-full object-cover"
-                  />
-                </Link>
+                  <Link
+                    to={`/products/${item.productId}`}
+                    className="size-28 shrink-0 overflow-hidden rounded-xl bg-cream-dark sm:size-36"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </Link>
 
-                <div className="flex min-w-0 flex-1 flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <Link
-                          to={`/products/${item.productId}`}
-                          className="font-bold hover:underline"
+                  <div className="flex min-w-0 flex-1 flex-col justify-between">
+                    <div>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <Link
+                            to={`/products/${item.productId}`}
+                            className="font-bold hover:underline"
+                          >
+                            {item.name}
+                          </Link>
+
+                          <p className="mt-2 text-xs text-muted">
+                            رنگ: {item.color}
+                          </p>
+
+                          <p className="mt-1 text-xs text-muted">
+                            سایز: {item.size}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.variantId)}
+                          aria-label="حذف محصول"
+                          className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600"
                         >
-                          {item.name}
-                        </Link>
-
-                        <p className="mt-2 text-xs text-muted">
-                          رنگ: {item.color}
-                        </p>
-
-                        <p className="mt-1 text-xs text-muted">
-                          سایز: {item.size}
-                        </p>
+                          <Trash2 size={18} />
+                        </button>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.variantId)}
-                        aria-label="حذف محصول"
-                        className="rounded-lg p-2 text-muted transition hover:bg-red-50 hover:text-red-600"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center overflow-hidden rounded-lg border border-border">
-                      <button
-                        type="button"
-                        disabled={item.quantity <= 1}
-                        onClick={() =>
-                          updateQuantity(item.variantId, item.quantity - 1)
-                        }
-                        className="p-2 disabled:opacity-30"
-                      >
-                        <Minus size={15} />
-                      </button>
-
-                      <span className="min-w-8 text-center text-sm">
-                        {formatPrice(item.quantity)}
-                      </span>
-
-                      <button
-                        type="button"
-                        disabled={item.quantity >= item.stock}
-                        onClick={() =>
-                          updateQuantity(item.variantId, item.quantity + 1)
-                        }
-                        className="p-2 disabled:opacity-30"
-                      >
-                        <Plus size={15} />
-                      </button>
+                      {isStockInvalid && (
+                        <p className="mt-2 text-xs text-red-600">
+                          تعداد این محصول با موجودی ثبت‌شده مطابقت ندارد. لطفاً
+                          تعداد را اصلاح کنید.
+                        </p>
+                      )}
                     </div>
 
-                    <p className="text-sm font-bold">
-                      {formatPrice(item.price * item.quantity)}
-                      <span className="mr-1 text-xs font-normal text-muted">
-                        تومان
-                      </span>
-                    </p>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center overflow-hidden rounded-lg border border-border">
+                        <button
+                          type="button"
+                          disabled={item.quantity <= 1}
+                          onClick={() =>
+                            updateQuantity(item.variantId, item.quantity - 1)
+                          }
+                          aria-label="کاهش تعداد"
+                          className="p-2 disabled:opacity-30"
+                        >
+                          <Minus size={15} />
+                        </button>
+
+                        <span className="min-w-8 text-center text-sm">
+                          {formatPrice(item.quantity)}
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={item.quantity >= item.stock}
+                          onClick={() =>
+                            updateQuantity(item.variantId, item.quantity + 1)
+                          }
+                          aria-label="افزایش تعداد"
+                          className="p-2 disabled:opacity-30"
+                        >
+                          <Plus size={15} />
+                        </button>
+                      </div>
+
+                      <div className="text-left">
+                        <p className="text-sm font-bold">
+                          {formatPrice(item.price * item.quantity)}
+                          <span className="mr-1 text-xs font-normal text-muted">
+                            تومان
+                          </span>
+                        </p>
+
+                        {hasDiscount && (
+                          <p className="mt-1 text-xs text-muted line-through">
+                            {formatPrice(item.originalPrice * item.quantity)}{" "}
+                            تومان
+                          </p>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Order Summary */}
@@ -172,8 +213,16 @@ function CartPage() {
               </div>
             </div>
 
-            <Link to="/checkout" className="mt-7 block">
-              <Button fullWidth size="lg">
+            <Link
+              to="/checkout"
+              className="mt-7 block"
+              onClick={(event) => {
+                if (!isCartValid) {
+                  event.preventDefault();
+                }
+              }}
+            >
+              <Button fullWidth size="lg" disabled={!isCartValid}>
                 ادامه و تکمیل سفارش
               </Button>
             </Link>

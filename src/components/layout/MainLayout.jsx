@@ -8,7 +8,7 @@ function MainLayout({ children }) {
       <AnnouncementBar />
       <Header />
 
-      <main className="min-h-[60vh]">{children}</main>
+      {children}
 
       <Footer />
     </>

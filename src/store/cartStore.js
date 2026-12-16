@@ -9,6 +9,18 @@ const useCartStore = create(
       // افزودن محصول به سبد خرید
       addItem: (product, variant, quantity) =>
         set((state) => {
+          // جلوگیری از افزودن محصول ناموجود
+          if (!variant || variant.stock <= 0) {
+            return state;
+          }
+
+          // اعتبارسنجی تعداد درخواستی
+          const validQuantity = Math.floor(Number(quantity));
+
+          if (!Number.isFinite(validQuantity) || validQuantity <= 0) {
+            return state;
+          }
+
           const existingItem = state.items.find(
             (item) =>
               item.productId === product.id && item.variantId === variant.id,
@@ -17,11 +29,11 @@ const useCartStore = create(
           if (existingItem) {
             return {
               items: state.items.map((item) =>
-                item.variantId === variant.id && item.productId === product.id
+                item.productId === product.id && item.variantId === variant.id
                   ? {
                       ...item,
                       quantity: Math.min(
-                        item.quantity + quantity,
+                        item.quantity + validQuantity,
                         variant.stock,
                       ),
                     }
@@ -43,7 +55,7 @@ const useCartStore = create(
                 size: variant.size,
                 price: product.salePrice || product.price,
                 originalPrice: product.price,
-                quantity: Math.min(quantity, variant.stock),
+                quantity: Math.min(validQuantity, variant.stock),
                 stock: variant.stock,
               },
             ],
@@ -57,7 +69,10 @@ const useCartStore = create(
             item.variantId === variantId
               ? {
                   ...item,
-                  quantity: Math.min(Math.max(1, quantity), item.stock),
+                  quantity: Math.min(
+                    Math.max(1, Math.floor(Number(quantity) || 1)),
+                    item.stock,
+                  ),
                 }
               : item,
           ),

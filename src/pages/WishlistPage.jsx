@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { Link } from "react-router";
-import { Heart, ShoppingBag, Trash2 } from "lucide-react";
+import { Heart, ShoppingBag } from "lucide-react";
 
 import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
@@ -18,17 +18,25 @@ function WishlistPage() {
   const products = useProductStore((state) => state.products);
 
   const wishlistProducts = useMemo(() => {
-    const wishlistIds = items.map((item) => item.id);
+    if (!Array.isArray(items) || !Array.isArray(products)) {
+      return [];
+    }
 
-    return products.filter((product) => wishlistIds.includes(product.id));
+    const wishlistIds = new Set(items.map((item) => String(item.id)));
+
+    return products.filter((product) => wishlistIds.has(String(product.id)));
   }, [items, products]);
 
-  // Remove deleted products from wishlist
+  // حذف محصولات واقعاً حذف‌شده از علاقه‌مندی‌ها
   useEffect(() => {
-    const productIds = new Set(products.map((product) => product.id));
+    if (!Array.isArray(items) || !Array.isArray(products)) {
+      return;
+    }
+
+    const productIds = new Set(products.map((product) => String(product.id)));
 
     items.forEach((item) => {
-      if (!productIds.has(item.id)) {
+      if (!productIds.has(String(item.id))) {
         removeFromWishlist(item.id);
       }
     });
@@ -39,6 +47,7 @@ function WishlistPage() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">علاقه‌مندی‌های من</h1>
+
           <p className="mt-2 text-sm text-gray-500">
             محصولات موردعلاقه‌ات را اینجا پیدا می‌کنی.
           </p>
@@ -71,18 +80,7 @@ function WishlistPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {wishlistProducts.map((product) => (
-            <div key={product.id} className="relative">
-              <ProductCard product={product} />
-
-              <button
-                type="button"
-                onClick={() => removeFromWishlist(product.id)}
-                aria-label="حذف از علاقه‌مندی‌ها"
-                className="absolute left-3 top-3 z-10 rounded-full bg-white p-2 text-red-500 shadow transition hover:bg-red-50"
-              >
-                <Trash2 size={17} />
-              </button>
-            </div>
+            <ProductCard key={product.id} product={product} />
           ))}
         </div>
       )}

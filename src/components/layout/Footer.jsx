@@ -1,4 +1,5 @@
 import { Camera, Send, Phone, Mail } from "lucide-react";
+import { Link } from "react-router";
 
 import Container from "../ui/Container";
 
@@ -30,9 +31,12 @@ function Footer() {
         <div className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div>
-            <h2 className="text-2xl font-black tracking-tight">
+            <Link
+              to="/"
+              className="inline-block text-2xl font-black tracking-tight"
+            >
               NOVA<span className="font-light">WEAR</span>
-            </h2>
+            </Link>
 
             <p className="mt-4 max-w-xs text-sm leading-7 text-muted">
               انتخابی متفاوت برای استایل روزمره شما. تجربه خرید آسان و مطمئن
@@ -66,12 +70,12 @@ function Footer() {
               <ul className="space-y-4">
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <a
-                      href={link.href}
+                    <Link
+                      to={link.href}
                       className="text-sm text-muted transition hover:text-brand"
                     >
                       {link.title}
-                    </a>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -83,15 +87,21 @@ function Footer() {
             <h3 className="mb-5 font-bold">ارتباط با ما</h3>
 
             <div className="space-y-4 text-sm text-muted">
-              <div className="flex items-center gap-3">
+              <a
+                href="tel:02112345678"
+                className="flex items-center gap-3 transition hover:text-brand"
+              >
                 <Phone size={17} />
                 <span>۰۲۱-۱۲۳۴۵۶۷۸</span>
-              </div>
+              </a>
 
-              <div className="flex items-center gap-3">
+              <a
+                href="mailto:info@novawear.ir"
+                className="flex items-center gap-3 transition hover:text-brand"
+              >
                 <Mail size={17} />
                 <span>info@novawear.ir</span>
-              </div>
+              </a>
             </div>
           </div>
         </div>

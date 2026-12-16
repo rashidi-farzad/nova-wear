@@ -2,7 +2,14 @@ import { X } from "lucide-react";
 import { useState } from "react";
 
 function AnnouncementBar() {
-  const [isVisible, setIsVisible] = useState(true);
+  const [isVisible, setIsVisible] = useState(
+    () => localStorage.getItem("nova-announcement-dismissed") !== "true",
+  );
+
+  const handleClose = () => {
+    localStorage.setItem("nova-announcement-dismissed", "true");
+    setIsVisible(false);
+  };
 
   if (!isVisible) return null;
 
@@ -12,7 +19,7 @@ function AnnouncementBar() {
 
       <button
         type="button"
-        onClick={() => setIsVisible(false)}
+        onClick={handleClose}
         aria-label="بستن اطلاعیه"
         className="absolute left-3 top-1/2 -translate-y-1/2 rounded p-1 transition hover:bg-white/10"
       >

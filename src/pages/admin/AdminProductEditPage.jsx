@@ -11,19 +11,27 @@ function AdminProductEditPage() {
   const { productId } = useParams();
 
   const product = useProductStore((state) =>
-    state.products.find((item) => item.id === Number(productId)),
+    state.products.find((item) => String(item.id) === productId),
   );
 
   const updateProduct = useProductStore((state) => state.updateProduct);
 
   const handleUpdateProduct = (data) => {
-    updateProduct(product.id, {
-      ...data,
-      variants: data.variants.map((variant, index) => ({
+    const updatedVariants = data.variants.map((variant) => {
+      const existingVariant = product.variants.find(
+        (item) => item.id === variant.id,
+      );
+
+      return {
         ...variant,
         id:
-          product.variants[index]?.id || `${product.id}-${Date.now()}-${index}`,
-      })),
+          existingVariant?.id || `${product.id}-${Date.now()}-${Math.random()}`,
+      };
+    });
+
+    updateProduct(product.id, {
+      ...data,
+      variants: updatedVariants,
     });
 
     navigate("/admin/products");
@@ -81,11 +89,7 @@ function AdminProductEditPage() {
           image: product.image,
           badge: product.badge || "",
           variants: product.variants.map((variant) => ({
-            color: variant.color,
-            colorCode: variant.colorCode,
-            size: variant.size,
-            stock: variant.stock,
-            sku: variant.sku,
+            ...variant,
           })),
         }}
         onSubmit={handleUpdateProduct}

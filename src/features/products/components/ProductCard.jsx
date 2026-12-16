@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import useWishlistStore from "../../../store/wishlistStore";
 import { Heart } from "lucide-react";
 import Badge from "../../../components/ui/Badge";
@@ -19,7 +20,6 @@ function ProductCard({ product, onProductClick }) {
   } = product;
 
   const items = useWishlistStore((state) => state.items);
-
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
 
   const isWishlisted = items.some((item) => item.id === product.id);
@@ -30,42 +30,51 @@ function ProductCard({ product, onProductClick }) {
     ? Math.round(((price - salePrice) / price) * 100)
     : 0;
 
+  const handleProductClick = (event) => {
+    if (onProductClick) {
+      event.preventDefault();
+      onProductClick(id);
+    }
+  };
+
   return (
     <article className="group min-w-0">
       {/* Product Image */}
-      <div
-        onClick={() => onProductClick?.(id)}
-        className="relative cursor-pointer overflow-hidden rounded-2xl bg-cream-dark"
-      >
-        <div className="aspect-[3/4]">
-          <img
-            src={image}
-            alt={name}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-          />
-        </div>
-
-        {badge && (
-          <div className="absolute right-3 top-3">
-            <Badge variant="dark">{badge}</Badge>
+      <div className="relative overflow-hidden rounded-2xl bg-cream-dark">
+        <Link
+          to={`/products/${id}`}
+          onClick={handleProductClick}
+          className="relative block cursor-pointer"
+        >
+          <div className="aspect-[3/4]">
+            <img
+              src={image}
+              alt={name}
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+            />
           </div>
-        )}
 
-        {hasDiscount && (
-          <div className="absolute left-3 top-3">
-            <Badge variant="discount">{formatPrice(discountPercentage)}٪</Badge>
-          </div>
-        )}
+          {badge && (
+            <div className="absolute right-3 top-3">
+              <Badge variant="dark">{badge}</Badge>
+            </div>
+          )}
+
+          {hasDiscount && (
+            <div className="absolute left-3 top-3">
+              <Badge variant="discount">
+                {formatPrice(discountPercentage)}٪
+              </Badge>
+            </div>
+          )}
+        </Link>
 
         <button
           type="button"
           aria-label={
             isWishlisted ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"
           }
-          onClick={(event) => {
-            event.stopPropagation();
-            toggleWishlist(product);
-          }}
+          onClick={() => toggleWishlist(product)}
           className="absolute bottom-3 left-3 flex size-10 items-center justify-center rounded-full bg-white shadow-sm transition hover:scale-110"
         >
           <Heart
@@ -78,10 +87,18 @@ function ProductCard({ product, onProductClick }) {
       </div>
 
       {/* Product Information */}
-      <div onClick={() => onProductClick?.(id)} className="cursor-pointer pt-3">
-        {category && <p className="mb-1 text-xs text-muted">{category}</p>}
+      <div className="pt-3">
+        <Link
+          to={`/products/${id}`}
+          onClick={handleProductClick}
+          className="block cursor-pointer"
+        >
+          {category && <p className="mb-1 text-xs text-muted">{category}</p>}
 
-        <h3 className="line-clamp-1 text-sm font-medium text-brand">{name}</h3>
+          <h3 className="line-clamp-1 text-sm font-medium text-brand">
+            {name}
+          </h3>
+        </Link>
 
         {/* Colors */}
         {colors.length > 0 && (

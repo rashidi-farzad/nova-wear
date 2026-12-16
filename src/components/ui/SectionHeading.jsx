@@ -19,6 +19,7 @@ function SectionHeading({
 
       {actionText && (
         <button
+          type="button"
           onClick={onAction}
           className="flex shrink-0 items-center gap-2 text-sm font-medium text-brand transition hover:opacity-60"
         >

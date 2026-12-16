@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, Package, AlertTriangle, CheckCircle } from "lucide-react";
+import { Package, AlertTriangle, CheckCircle } from "lucide-react";
 
 import Container from "../../components/ui/Container";
 import Input from "../../components/ui/Input";
@@ -20,6 +20,7 @@ function AdminInventoryPage() {
 
   const [search, setSearch] = useState("");
   const [stockChanges, setStockChanges] = useState({});
+  const [stockErrors, setStockErrors] = useState({});
 
   const inventoryItems = useMemo(() => {
     return products.flatMap((product) =>
@@ -69,22 +70,43 @@ function AdminInventoryPage() {
       ...previous,
       [variantId]: value,
     }));
+
+    setStockErrors((previous) => ({
+      ...previous,
+      [variantId]: "",
+    }));
   };
 
   const handleSaveStock = (item) => {
-    const newStock = Number(stockChanges[item.variantId]);
+    const value = stockChanges[item.variantId];
 
-    if (
-      stockChanges[item.variantId] === undefined ||
-      !Number.isInteger(newStock) ||
-      newStock < 0
-    ) {
+    if (value === undefined || value.trim() === "") {
+      setStockErrors((previous) => ({
+        ...previous,
+        [item.variantId]: "موجودی را وارد کنید.",
+      }));
+      return;
+    }
+
+    const newStock = Number(value);
+
+    if (!Number.isSafeInteger(newStock) || newStock < 0) {
+      setStockErrors((previous) => ({
+        ...previous,
+        [item.variantId]: "موجودی باید عدد صحیح و غیرمنفی باشد.",
+      }));
       return;
     }
 
     updateVariantStock(item.productId, item.variantId, newStock);
 
     setStockChanges((previous) => {
+      const updated = { ...previous };
+      delete updated[item.variantId];
+      return updated;
+    });
+
+    setStockErrors((previous) => {
       const updated = { ...previous };
       delete updated[item.variantId];
       return updated;
@@ -164,6 +186,15 @@ function AdminInventoryPage() {
                     stockChanges[item.variantId] !== undefined &&
                     String(item.stock) !== String(inputValue);
 
+                  const numericValue = Number(inputValue);
+
+                  const isValid =
+                    inputValue.trim() !== "" &&
+                    Number.isSafeInteger(numericValue) &&
+                    numericValue >= 0;
+
+                  const displayedStock = isValid ? numericValue : item.stock;
+
                   return (
                     <tr key={`${item.productId}-${item.variantId}`}>
                       <td className="px-5 py-4">
@@ -196,9 +227,9 @@ function AdminInventoryPage() {
                       </td>
 
                       <td className="px-5 py-4">
-                        {item.stock === 0 ? (
+                        {displayedStock === 0 ? (
                           <Badge variant="danger">ناموجود</Badge>
-                        ) : item.stock <= 5 ? (
+                        ) : displayedStock <= 5 ? (
                           <Badge variant="discount">موجودی کم</Badge>
                         ) : (
                           <Badge variant="success">موجود</Badge>
@@ -206,24 +237,32 @@ function AdminInventoryPage() {
                       </td>
 
                       <td className="px-5 py-4">
-                        <Input
-                          type="number"
-                          min="0"
-                          value={inputValue}
-                          onChange={(event) =>
-                            handleStockChange(
-                              item.variantId,
-                              event.target.value,
-                            )
-                          }
-                          className="w-28"
-                        />
+                        <div className="w-28">
+                          <Input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={inputValue}
+                            onChange={(event) =>
+                              handleStockChange(
+                                item.variantId,
+                                event.target.value,
+                              )
+                            }
+                          />
+
+                          {stockErrors[item.variantId] && (
+                            <p className="mt-1 text-xs text-red-500">
+                              {stockErrors[item.variantId]}
+                            </p>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-5 py-4">
                         <Button
                           size="sm"
-                          disabled={!hasChanged}
+                          disabled={!hasChanged || !isValid}
                           onClick={() => handleSaveStock(item)}
                         >
                           ذخیره

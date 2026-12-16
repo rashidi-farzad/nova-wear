@@ -12,7 +12,9 @@ import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import ProfilePage from "./pages/ProfilePage";
 import CheckoutPage from "./pages/CheckoutPage";
+import OrderDetailsPage from "./pages/OrderDetailsPage";
 import OrderSuccessPage from "./pages/OrderSuccessPage";
+import AdminOrdersPage from "./pages/admin/AdminOrdersPage";
 
 function App() {
   return (
@@ -32,6 +34,8 @@ function App() {
           <Route path="/cart" element={<CartPage />} />
 
           <Route path="/checkout" element={<CheckoutPage />} />
+
+          <Route path="/orders/:orderId" element={<OrderDetailsPage />} />
 
           <Route
             path="/order-success/:orderId"

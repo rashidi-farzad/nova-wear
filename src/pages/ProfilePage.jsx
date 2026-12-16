@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router";
 import { UserRound, Mail, Phone, LogOut, MapPin } from "lucide-react";
+import OrderHistory from "../features/orders/components/OrderHistory";
 import Input from "../components/ui/Input";
 import useAuthStore from "../store/authStore";
 import Button from "../components/ui/Button";
@@ -189,6 +190,7 @@ function ProfilePage() {
             </Button>
           </div>
           <AddressManager />
+          <OrderHistory />
         </div>
       </div>
     </main>

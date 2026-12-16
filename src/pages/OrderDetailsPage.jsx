@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
 
 import {
   orderStatusConfig,
@@ -15,8 +16,6 @@ import {
 } from "../features/orders/utils/orderStatus";
 
 import useOrderStore from "../store/orderStore";
-import Button from "../components/ui/Button";
-import Select from "../components/ui/Select";
 
 function formatPrice(price) {
   return new Intl.NumberFormat("fa-IR").format(price || 0);
@@ -31,12 +30,6 @@ function OrderDetailsPage() {
 
   const order = useOrderStore((state) =>
     state.orders.find((item) => item.id === orderId),
-  );
-
-  const updateOrderStatus = useOrderStore((state) => state.updateOrderStatus);
-
-  const updatePaymentStatus = useOrderStore(
-    (state) => state.updatePaymentStatus,
   );
 
   if (!order) {
@@ -101,44 +94,6 @@ function OrderDetailsPage() {
             {paymentStatusConfig[order.paymentStatus]?.label ||
               order.paymentStatus}
           </Badge>
-        </div>
-      </div>
-
-      <div className="mb-6 rounded-2xl border border-border bg-white p-5">
-        <h2 className="mb-5 font-bold">مدیریت وضعیت سفارش (آزمایشی)</h2>
-
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Select
-            label="وضعیت سفارش"
-            name="orderStatus"
-            value={order.status}
-            onChange={(event) =>
-              updateOrderStatus(order.id, event.target.value)
-            }
-            options={[
-              { value: "pending", label: "در انتظار تأیید" },
-              { value: "processing", label: "در حال پردازش" },
-              { value: "shipped", label: "ارسال‌شده" },
-              { value: "delivered", label: "تحویل‌شده" },
-              ...(order.status === "pending"
-                ? [{ value: "cancelled", label: "لغوشده" }]
-                : []),
-            ]}
-          />
-
-          <Select
-            label="وضعیت پرداخت"
-            name="paymentStatus"
-            value={order.paymentStatus}
-            onChange={(event) =>
-              updatePaymentStatus(order.id, event.target.value)
-            }
-            options={[
-              { value: "unpaid", label: "پرداخت‌نشده" },
-              { value: "paid", label: "پرداخت‌شده" },
-              { value: "failed", label: "ناموفق" },
-            ]}
-          />
         </div>
       </div>
 

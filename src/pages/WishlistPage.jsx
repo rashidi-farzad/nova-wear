@@ -1,16 +1,38 @@
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router";
 import { Heart, ShoppingBag, Trash2 } from "lucide-react";
 
 import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
 import ProductCard from "../features/products/components/ProductCard";
+
 import useWishlistStore from "../store/wishlistStore";
+import useProductStore from "../store/productStore";
 
 function WishlistPage() {
   const items = useWishlistStore((state) => state.items);
   const removeFromWishlist = useWishlistStore(
     (state) => state.removeFromWishlist,
   );
+
+  const products = useProductStore((state) => state.products);
+
+  const wishlistProducts = useMemo(() => {
+    const wishlistIds = items.map((item) => item.id);
+
+    return products.filter((product) => wishlistIds.includes(product.id));
+  }, [items, products]);
+
+  // Remove deleted products from wishlist
+  useEffect(() => {
+    const productIds = new Set(products.map((product) => product.id));
+
+    items.forEach((item) => {
+      if (!productIds.has(item.id)) {
+        removeFromWishlist(item.id);
+      }
+    });
+  }, [items, products, removeFromWishlist]);
 
   return (
     <Container className="py-12">
@@ -22,10 +44,12 @@ function WishlistPage() {
           </p>
         </div>
 
-        <span className="text-sm text-gray-500">{items.length} محصول</span>
+        <span className="text-sm text-gray-500">
+          {wishlistProducts.length} محصول
+        </span>
       </div>
 
-      {items.length === 0 ? (
+      {wishlistProducts.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-gray-200 py-20 text-center">
           <Heart size={48} className="mb-4 text-gray-300" />
 
@@ -46,7 +70,7 @@ function WishlistPage() {
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {items.map((product) => (
+          {wishlistProducts.map((product) => (
             <div key={product.id} className="relative">
               <ProductCard product={product} />
 

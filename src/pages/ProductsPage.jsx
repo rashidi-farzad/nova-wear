@@ -4,12 +4,13 @@ import { useSearchParams, useNavigate } from "react-router";
 import Container from "../components/ui/Container";
 import ProductCard from "../features/products/components/ProductCard";
 import ProductFilters from "../features/products/components/ProductFilters";
-
-import { products } from "../features/products/data/products";
+import useProductStore from "../store/productStore";
 
 function ProductsPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+
+  const products = useProductStore((state) => state.products);
 
   const initialCategory = searchParams.get("category") || "all";
 
@@ -17,7 +18,6 @@ function ProductsPage() {
   const [category, setCategory] = useState(initialCategory);
   const [sort, setSort] = useState("newest");
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
-  const [wishlist, setWishlist] = useState([]);
 
   const filteredProducts = useMemo(() => {
     let result = [...products];
@@ -46,6 +46,10 @@ function ProductsPage() {
     }
 
     // Sorting
+    if (sort === "newest") {
+      result.sort((a, b) => b.id - a.id);
+    }
+
     if (sort === "price-asc") {
       result.sort(
         (a, b) => (a.salePrice || a.price) - (b.salePrice || b.price),
@@ -59,15 +63,7 @@ function ProductsPage() {
     }
 
     return result;
-  }, [search, category, sort, onlyDiscounted]);
-
-  const handleWishlistToggle = (productId) => {
-    setWishlist((previous) =>
-      previous.includes(productId)
-        ? previous.filter((id) => id !== productId)
-        : [...previous, productId],
-    );
-  };
+  }, [products, search, category, sort, onlyDiscounted]);
 
   return (
     <div className="py-10 sm:py-14">
@@ -104,11 +100,7 @@ function ProductsPage() {
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
-                  product={{
-                    ...product,
-                    isWishlisted: wishlist.includes(product.id),
-                  }}
-                  onWishlistToggle={handleWishlistToggle}
+                  product={product}
                   onProductClick={(id) => navigate(`/products/${id}`)}
                 />
               ))}

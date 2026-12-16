@@ -4,10 +4,12 @@ import { useSearchParams } from "react-router";
 import ProductCard from "./ProductCard";
 import ProductFilters from "./ProductFilters";
 
-import { products } from "../data/products";
+import useProductStore from "../../../store/productStore";
 
 function CategoryProductsPage({ gender, title, description }) {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const products = useProductStore((state) => state.products);
 
   const search = searchParams.get("q") || "";
   const sort = searchParams.get("sort") || "newest";
@@ -32,7 +34,9 @@ function CategoryProductsPage({ gender, title, description }) {
       );
     }
 
-    if (sort === "price-asc") {
+    if (sort === "newest") {
+      result.sort((a, b) => b.id - a.id);
+    } else if (sort === "price-asc") {
       result.sort(
         (a, b) => (a.salePrice || a.price) - (b.salePrice || b.price),
       );
@@ -43,7 +47,7 @@ function CategoryProductsPage({ gender, title, description }) {
     }
 
     return result;
-  }, [gender, search, sort, onlyDiscounted]);
+  }, [products, gender, search, sort, onlyDiscounted]);
 
   const handleFilterChange = (key, value) => {
     const nextParams = new URLSearchParams(searchParams);

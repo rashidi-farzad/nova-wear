@@ -91,6 +91,8 @@ function App() {
           />
 
           <Route path="*" element={<NotFoundPage />} />
+
+          <Route path="/admin/orders" element={<AdminOrdersPage />} />
         </Routes>
       </MainLayout>
     </BrowserRouter>

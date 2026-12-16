@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 
 import ProductCard from "./ProductCard";
-import { products } from "../data/products";
+import useProductStore from "../../../store/productStore";
 
 function SpecialProductsPage({ type, title, description }) {
+  const products = useProductStore((state) => state.products);
+
   const specialProducts = useMemo(() => {
     if (type === "sale") {
       return products.filter(
@@ -16,7 +18,7 @@ function SpecialProductsPage({ type, title, description }) {
     }
 
     return [];
-  }, [type]);
+  }, [products, type]);
 
   return (
     <main className="py-10 sm:py-14">

@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { Link } from "react-router";
+
 import Modal from "../../../components/ui/Modal";
 import Input from "../../../components/ui/Input";
 import Button from "../../../components/ui/Button";
 import ProductCard from "./ProductCard";
-
-import { products } from "../data/products";
+import useProductStore from "../../../store/productStore";
 
 function SearchModal({ isOpen, onClose }) {
+  const products = useProductStore((state) => state.products);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [submittedQuery, setSubmittedQuery] = useState("");
 
@@ -24,7 +26,7 @@ function SearchModal({ isOpen, onClose }) {
         product.description?.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [submittedQuery]);
+  }, [products, submittedQuery]);
 
   const handleSearch = (event) => {
     event.preventDefault();

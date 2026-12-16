@@ -1,26 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Heart, ShoppingBag, Check, ChevronLeft } from "lucide-react";
+
 import useCartStore from "../store/cartStore";
 import useWishlistStore from "../store/wishlistStore";
+import useProductStore from "../store/productStore";
 
 import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
 import Badge from "../components/ui/Badge";
 
-import { products } from "../features/products/data/products";
-
 function formatPrice(price) {
-  return new Intl.NumberFormat("fa-IR").format(price);
+  return new Intl.NumberFormat("fa-IR").format(price || 0);
 }
 
 function ProductDetailsPage() {
   const { productId } = useParams();
 
-  const product = products.find((item) => item.id === Number(productId));
+  const product = useProductStore((state) =>
+    state.products.find((item) => item.id === Number(productId)),
+  );
+
+  const addItem = useCartStore((state) => state.addItem);
 
   const wishlistItems = useWishlistStore((state) => state.items);
-
   const toggleWishlist = useWishlistStore((state) => state.toggleWishlist);
 
   const isWishlisted = wishlistItems.some((item) => item.id === product?.id);
@@ -86,7 +89,7 @@ function ProductDetailsPage() {
     setSelectedSize(firstVariant?.size || "");
     setQuantity(1);
   };
-  const addItem = useCartStore((state) => state.addItem);
+
   const handleAddToCart = () => {
     if (!selectedVariant || stock <= 0) return;
 

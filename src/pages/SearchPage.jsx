@@ -1,25 +1,30 @@
 import { useNavigate, useSearchParams } from "react-router";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
+
 import ProductCard from "../features/products/components/ProductCard";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
-
-import { products } from "../features/products/data/products";
+import useProductStore from "../store/productStore";
 
 function SearchPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
+  const products = useProductStore((state) => state.products);
+
   const query = searchParams.get("q") || "";
+
   const [searchQuery, setSearchQuery] = useState(query);
 
+  // Sync input with URL query
+  useEffect(() => {
+    setSearchQuery(query);
+  }, [query]);
+
+  // Search products
   const searchResults = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-
-    useEffect(() => {
-      setSearchQuery(query);
-    }, [query]);
 
     if (!normalizedQuery) return [];
 
@@ -30,7 +35,7 @@ function SearchPage() {
         product.description?.toLowerCase().includes(normalizedQuery)
       );
     });
-  }, [query]);
+  }, [products, query]);
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -77,7 +82,7 @@ function SearchPage() {
                 <ProductCard
                   key={product.id}
                   product={product}
-                  onProductClick={() => navigate(`/products/${product.id}`)}
+                  onProductClick={(id) => navigate(`/products/${id}`)}
                 />
               ))}
             </div>
@@ -85,6 +90,7 @@ function SearchPage() {
         ) : (
           <div className="rounded-2xl bg-cream px-5 py-12 text-center">
             <h2 className="mb-2 text-lg font-bold">محصولی پیدا نشد</h2>
+
             <p className="text-sm text-muted">عبارت دیگری را امتحان کنید.</p>
           </div>
         )}

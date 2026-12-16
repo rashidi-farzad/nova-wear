@@ -1,0 +1,134 @@
+import { Search, UserRound, ShoppingBag, Menu, Heart } from "lucide-react";
+import { Link } from "react-router";
+import useCartStore from "../../store/cartStore";
+import useWishlistStore from "../../store/wishlistStore";
+import { useState } from "react";
+import Container from "../ui/Container";
+import SearchModal from "../../features/products/components/SearchModal";
+
+const navigationItems = [
+  { title: "صفحه اصلی", href: "/" },
+  { title: "زنانه", href: "/women" },
+  { title: "مردانه", href: "/men" },
+  { title: "جدیدترین‌ها", href: "/new-arrivals" },
+  { title: "تخفیف‌ها", href: "/sale" },
+];
+
+function Header() {
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const totalCartItems = useCartStore((state) =>
+    state.items.reduce((total, item) => total + item.quantity, 0),
+  );
+
+  const wishlistCount = useWishlistStore((state) => state.items.length);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-white">
+      <Container>
+        <div className="flex h-20 items-center justify-between gap-4">
+          {/* Mobile Menu Button */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-label="باز کردن منو"
+            className="rounded-lg p-2 transition hover:bg-cream lg:hidden"
+          >
+            <Menu size={23} />
+          </button>
+
+          {/* Logo */}
+          <Link to="/" className="shrink-0 text-2xl font-black tracking-tight">
+            NOVA<span className="font-light">WEAR</span>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav className="hidden items-center gap-7 lg:flex">
+            {navigationItems.map((item) => (
+              <Link
+                key={item.href}
+                to={item.href}
+                className="text-sm font-medium text-brand transition hover:text-muted"
+              >
+                {item.title}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Actions */}
+          <div className="flex items-center gap-1 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setIsSearchOpen(true)}
+              aria-label="جستجو"
+              className="rounded-full p-2 transition hover:bg-cream"
+            >
+              <Search size={21} />
+            </button>
+
+            <Link
+              to="/wishlist"
+              aria-label="علاقه‌مندی‌ها"
+              className="relative hidden rounded-full p-2 transition hover:bg-cream sm:flex"
+            >
+              <Heart size={21} />
+
+              {wishlistCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+                  {wishlistCount > 99 ? "99+" : wishlistCount}
+                </span>
+              )}
+            </Link>
+
+            <Link
+              to="/profile"
+              aria-label="حساب کاربری"
+              className="hidden rounded-full p-2 transition hover:bg-cream sm:flex"
+            >
+              <UserRound size={21} />
+            </Link>
+
+            <Link
+              to="/cart"
+              aria-label="سبد خرید"
+              className="relative rounded-full p-2 transition hover:bg-cream"
+            >
+              <ShoppingBag size={21} />
+
+              {totalCartItems > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-bold text-white">
+                  {totalCartItems > 99 ? "99+" : totalCartItems}
+                </span>
+              )}
+            </Link>
+          </div>
+        </div>
+
+        {/* Mobile Navigation */}
+        {isMobileMenuOpen && (
+          <nav className="border-t border-border py-4 lg:hidden">
+            <div className="flex flex-col">
+              {navigationItems.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="rounded-lg px-3 py-3 text-sm transition hover:bg-cream"
+                >
+                  {item.title}
+                </a>
+              ))}
+            </div>
+          </nav>
+        )}
+      </Container>
+
+      <SearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+      />
+    </header>
+  );
+}
+
+export default Header;

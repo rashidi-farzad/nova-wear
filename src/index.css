@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Design System */
+@theme {
+  --font-sans: "Vazirmatn Variable", sans-serif;
+
+  --color-brand: #171717;
+  --color-brand-light: #333333;
+
+  --color-cream: #f8f6f1;
+  --color-cream-dark: #eeeae1;
+
+  --color-surface: #ffffff;
+  --color-muted: #77736c;
+
+  --color-border: #e9e5dd;
+}
+
+/* Global Styles */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    font-weight: 400;
+    background-color: var(--color-cream);
+    color: var(--color-brand);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+}
